@@ -1,0 +1,36 @@
+{
+  "name": "digital-rolodex",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "bun build public/index.html --outdir dist --public-path=/ --minify --sourcemap=linked",
+    "dev": "bun build public/index.html --outdir dist --public-path=/ --sourcemap=linked --watch & bun --hot src/index.ts",
+    "start": "bun run build && bun src/index.ts",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "@elysiajs/static": "^1.4.0",
+    "@mantine/core": "^9.4.0",
+    "@mantine/dates": "^9.4.0",
+    "@mantine/form": "^9.4.0",
+    "@mantine/hooks": "^9.4.0",
+    "@mantine/modals": "^9.4.0",
+    "@mantine/notifications": "^9.4.0",
+    "@mantine/schedule": "^9.4.0",
+    "@tabler/icons-react": "^3.0.0",
+    "@tanstack/react-query": "^5.0.0",
+    "@xyflow/react": "^12.0.0",
+    "d3-force": "^3.0.0",
+    "dayjs": "^1.11.0",
+    "elysia": "^1.4.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "react-router-dom": "^7.0.0"
+  },
+  "devDependencies": {
+    "@types/d3-force": "^3.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0"
+  }
+}
