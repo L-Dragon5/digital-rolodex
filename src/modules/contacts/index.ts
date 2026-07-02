@@ -6,6 +6,7 @@ import { ContactService } from "./service.ts";
 import { GroupService } from "../groups/service.ts";
 import { RelationshipService } from "../relationships/service.ts";
 import { ContactBody } from "./model.ts";
+import { csvToContacts, dedupKey, TEMPLATE_CSV } from "./csv.ts";
 
 export function contactsRoutes(db: Database, uploadsDir: string) {
   const service = new ContactService(db);
@@ -33,6 +34,40 @@ export function contactsRoutes(db: Database, uploadsDir: string) {
       { params: t.Object({ id: t.Number() }) },
     )
     .post("/", ({ body }) => service.create(body), { body: ContactBody })
+    // Bulk import from a Google/Outlook/generic CSV export. Each parsed row
+    // becomes a new contact; nameless rows are skipped, not errored.
+    .post(
+      "/import",
+      async ({ body }) => {
+        const rows = csvToContacts(await body.file.text());
+        const seen = service.dedupKeys(); // existing contacts; grows as we import
+        let imported = 0;
+        let skipped = 0;
+        for (const row of rows) {
+          const key = dedupKey(row);
+          if (seen.has(key)) {
+            skipped++; // duplicate of an existing contact or an earlier row
+            continue;
+          }
+          seen.add(key);
+          service.create(row);
+          imported++;
+        }
+        return { imported, skipped };
+      },
+      { body: t.Object({ file: t.File({ maxSize: "10m" }) }) },
+    )
+    // Blank fill-in template for manual imports.
+    .get(
+      "/template.csv",
+      () =>
+        new Response(TEMPLATE_CSV, {
+          headers: {
+            "content-type": "text/csv; charset=utf-8",
+            "content-disposition": 'attachment; filename="contacts-template.csv"',
+          },
+        }),
+    )
     .put(
       "/:id",
       ({ params: { id }, body }) => service.update(id, body) ?? status(404, "Not found"),

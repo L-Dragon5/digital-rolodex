@@ -33,6 +33,37 @@ file. Photos are stored on disk. No external services.
 - Dashboard: the calendar plus a "next 30 days" list showing what's coming up
   and the age / years each occasion marks.
 - Full-text-ish search across name, location, and notes.
+- CSV import: bulk-add contacts from a Google Contacts / Outlook / generic CSV
+  export, or from the built-in fill-in template (see below).
+
+## Importing contacts
+
+On the Contacts page, **Import CSV** bulk-adds contacts from a `.csv` file, and
+**Template** downloads a blank one to fill in yourself.
+
+**From Google Contacts:** contacts.google.com → *Export* → **Google CSV** →
+Import CSV. Outlook CSV works too. Columns are matched by header *name* (not
+position), so any file with a name column imports.
+
+**Manual template:** grab `contacts-template.csv` in the repo root (or the
+**Template** link / `GET /api/contacts/template.csv`) and fill it in:
+
+```csv
+Name,Email,Phone,Title,Birthday,Groups,Notes
+Ada Lovelace,ada@example.com,555-0101,Mathematician,--12-10,Friends;Work,"Met at a conference, loves poetry"
+```
+
+- **Name** is the only required column; rows without one are skipped.
+- **Birthday**: `YYYY-MM-DD`, or `--MM-DD` when the year is unknown (stored as
+  `0000-MM-DD`).
+- **Groups**: separate several with `;` (e.g. `Friends;Work`). Google's synthetic
+  `* myContacts` label is dropped.
+- Wrap any field containing a comma in `"double quotes"`.
+
+Import **skips duplicates**: a row matching an existing contact by email
+(case-insensitive), or by name when it has no email, is not re-added — so
+importing the same file twice is safe. It never *updates* existing contacts,
+though. Address/location and multiple emails per contact are not mapped.
 
 ## Run it
 
@@ -87,7 +118,7 @@ src/
   db.ts                    bun:sqlite connection + schema migration
   dates.ts                 pure recurring-date math (heavily tested)
   modules/
-    contacts/              routes + service + TypeBox model + display helper
+    contacts/              routes + service + TypeBox model + display + CSV import
     groups/                groups + contact_groups join; shared-group lookup
     relationships/         contact-to-contact edges with auto-reciprocal
     graph/                 nodes + deduped edges for the relationship web

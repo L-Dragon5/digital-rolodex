@@ -48,6 +48,14 @@ export const api = {
     update: (id: number, body: ContactBody) =>
       req<Contact>(`/api/contacts/${id}`, jsonInit("PUT", body)),
     remove: (id: number) => req<{ ok: true }>(`/api/contacts/${id}`, { method: "DELETE" }),
+    importCsv: (file: File) => {
+      const fd = new FormData();
+      fd.append("file", file);
+      return req<{ imported: number; skipped: number }>("/api/contacts/import", {
+        method: "POST",
+        body: fd,
+      });
+    },
     uploadPhoto: (id: number, file: File) => {
       const fd = new FormData();
       fd.append("file", file);

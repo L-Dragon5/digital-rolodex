@@ -1,5 +1,6 @@
-import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useRef, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { notifications } from "@mantine/notifications";
 import {
   Group,
   Stack,
@@ -24,10 +25,33 @@ export function ContactList() {
   const [search, setSearch] = useState("");
   const [q] = useDebouncedValue(search, 200);
   const [groups, setGroups] = useState<string[]>([]);
+  const [importing, setImporting] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const queryClient = useQueryClient();
   const { data, isLoading } = useQuery({
     queryKey: ["contacts", q],
     queryFn: () => api.contacts.list(q),
   });
+
+  async function handleImport(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = ""; // allow re-importing the same file
+    if (!file) return;
+    setImporting(true);
+    try {
+      const { imported, skipped } = await api.contacts.importCsv(file);
+      await queryClient.invalidateQueries({ queryKey: ["contacts"] });
+      notifications.show({
+        message:
+          `Imported ${imported} contact${imported === 1 ? "" : "s"}` +
+          (skipped ? `, skipped ${skipped} duplicate${skipped === 1 ? "" : "s"}.` : "."),
+      });
+    } catch (err) {
+      notifications.show({ color: "red", message: `Import failed: ${(err as Error).message}` });
+    } finally {
+      setImporting(false);
+    }
+  }
 
   const allGroups = distinctGroups(data ?? []);
   const rows = (data ?? []).filter(
@@ -38,9 +62,28 @@ export function ContactList() {
     <Stack>
       <Group justify="space-between">
         <Title order={2}>Contacts</Title>
-        <Button component={Link} to="/contacts/new">
-          Add contact
-        </Button>
+        <Group gap="xs">
+          <input
+            ref={fileRef}
+            type="file"
+            accept=".csv,text/csv"
+            onChange={handleImport}
+            style={{ display: "none" }}
+          />
+          <Button
+            variant="default"
+            loading={importing}
+            onClick={() => fileRef.current?.click()}
+          >
+            Import CSV
+          </Button>
+          <Anchor href="/api/contacts/template.csv" size="sm" c="dimmed">
+            Template
+          </Anchor>
+          <Button component={Link} to="/contacts/new">
+            Add contact
+          </Button>
+        </Group>
       </Group>
       <TextInput
         placeholder="Search name, location, or notes…"

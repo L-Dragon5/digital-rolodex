@@ -1,6 +1,7 @@
 import type { Database } from "bun:sqlite";
 import type { Contact, ContactBody, ContactSummary } from "./model.ts";
 import { GroupService } from "../groups/service.ts";
+import { dedupKey } from "./csv.ts";
 
 // Raw DB row: JSON columns are stored as text, is_trans as 0/1.
 type Row = {
@@ -125,6 +126,16 @@ export class ContactService {
       )
       .get({ $photo: filename, $id: id }) as Row | null;
     return row ? this.hydrate(row) : null;
+  }
+
+  // Dedup keys for every existing contact, for skip-on-import. One cheap query,
+  // no group hydration.
+  dedupKeys(): Set<string> {
+    const rows = this.db.query(`SELECT name, email FROM contacts`).all() as {
+      name: string;
+      email: string | null;
+    }[];
+    return new Set(rows.map(dedupKey));
   }
 
   remove(id: number): boolean {
